@@ -25,7 +25,7 @@ AI 先生成服务端待确认单，用户在页面确认后才创建正式预�
 | 后端 | Python、FastAPI、SQLAlchemy、PyMySQL、Pydantic Settings |
 | 认证 | PyJWT、bcrypt |
 | Agent | LangGraph、LangChain OpenAI 集成、工具调用 |
-| 知识库 | Chroma、Sentence Transformers、`BAAI/bge-small-zh-v1.5` |
+| 知识库 | Chroma、Sentence Transformers（`BAAI/bge-small-zh-v1.5`、`BAAI/bge-reranker-base`）、`rank-bm25`、`jieba` |
 | 展示 | SSE、Marked、DOMPurify |
 | 本地容器部署 | Docker Compose、Nginx、MySQL 8.4 |
 
@@ -91,7 +91,7 @@ docker compose ps
 - Node.js：要求 `^22.18.0 || >=24.12.0`，本地曾使用 Node.js 24.14.0。
 - MySQL 8.x 和可用的数据库连接账号。
 - 支持工具调用、Chat Completions 兼容接口及流式输出的大模型服务。
-- 首次使用嵌入模型时，需要能够获取 `BAAI/bge-small-zh-v1.5` 模型文件，或提前准备本地缓存。
+- 首次使用嵌入与重排模型时，需要能够获取 `BAAI/bge-small-zh-v1.5` 和 `BAAI/bge-reranker-base` 模型文件，或提前准备本地缓存（重排模型不可用时会自动降级回 RRF 混合排序）。
 
 使用有管理权限的 MySQL 账号连接数据库，在 MySQL 客户端执行初始化示例。将示例密码替换为自己的密码；使用已有账号时，只需创建数据库并配置该账号的权限。
 
@@ -235,7 +235,7 @@ npm run build
 - 整间实验室预约与设备预约分开判断；设备 `quantity` 暂未参与预约容量计算。
 - 取消接口与知识库统一为仅允许本人自行取消待审核记录；已通过的预约需联系管理员处理。
 - 日期和时间使用字符串，依赖统一格式，格式校验仍需完善。
-- RAG 已支持字符切片、片段增量同步、来源编号、每轮自动检索和 25 条题目的开发评测；尚未实现按标题或段落切分、混合检索及独立测试集验证。自动检索不保证最终答案零幻觉。
+- RAG 已支持字符切片、Chroma 增量同步、内存 BM25 变更刷新、双路混合召回（RRF）+ CrossEncoder 重排与阈值过滤、来源编号、每轮自动检索及 25 题开发集消融评测；尚未实现按标题或段落切分、检索意图路由及独立测试集验证。检索覆盖率与资料外拦截率提升不直接等同于最终答案零幻觉，本地 CPU 重排会带来约 1.38s 额外检索延迟。
 - 已提供会话、RAG、Agent 工具及前端回归测试。后续计划包括 CI 和数据库结构迁移工具。
 - Compose 用于本机演示，应用端口绑定到回环地址。模型服务在 Docker Compose 之外运行，默认使用宿主机的兼容网关。
 
